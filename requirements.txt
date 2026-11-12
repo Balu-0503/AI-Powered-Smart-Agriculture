@@ -1,8 +1,12 @@
 Flask
 flask-cors
 pandas
+numpy
 scikit-learn
 joblib
 gunicorn
-gunicorn
 requests
+tensorflow==2.21.0
+Pillow
+python-dotenv
+google-genai
