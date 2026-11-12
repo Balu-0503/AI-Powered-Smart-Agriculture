@@ -1,0 +1,11 @@
+.venv312/
+venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+/models/crop_recommendation_experiment_v2.joblib
+*service-account*.json
+credentials*.json
+*.pem
