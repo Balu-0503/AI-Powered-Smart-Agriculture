@@ -17,23 +17,23 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
 
-# ============================================================
-# 1. PROJECT PATHS
-# ============================================================
+                                                              
+                  
+                                                              
 
 BASE_DIR = Path(__file__).resolve().parent
 
 MODEL_PATH = BASE_DIR / "models" / "crop_recommendation_experiment_v2.joblib"
 CLIMATE_PATH = BASE_DIR / "district_climate_seasonal.csv"
 
-DISEASE_MODEL_DIR = BASE_DIR / "models" / "plant_disease_model.keras"
-DISEASE_CONFIG_PATH = DISEASE_MODEL_DIR / "config.json"
-DISEASE_WEIGHTS_PATH = DISEASE_MODEL_DIR / "model.weights.h5"
-MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+DISEASE_MODEL_PATH = (
+    BASE_DIR / "models" / "backup" / "plant_disease_model_old.keras"
+)
+MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024         
 
-# ============================================================
-# 2. GEMINI API CONFIGURATION
-# ============================================================
+                                                              
+                             
+                                                              
 
 load_dotenv(BASE_DIR / ".env")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -41,16 +41,30 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
-# ============================================================
-# 3. FLASK APPLICATION
-# ============================================================
+                                                              
+                      
+                                                              
 
 app = Flask(__name__)
-CORS(app)
 
-# ============================================================
-# 3. LOAD CROP RECOMMENDATION MODEL
-# ============================================================
+CORS(
+    app,
+    supports_credentials=True,
+    resources={
+        r"/api/*": {
+            "origins": [
+                "http://127.0.0.1:5500",
+                "http://localhost:5500",
+                "http://127.0.0.1:5000",
+                "http://localhost:5000"
+            ]
+        }
+    }
+)
+
+                                                              
+                                   
+                                                              
 
 if not MODEL_PATH.exists():
     raise FileNotFoundError(
@@ -101,13 +115,13 @@ DEFAULT_FEATURES = [
 if feature_columns is None or len(feature_columns) == 0:
     feature_columns = DEFAULT_FEATURES
 
-# ============================================================
-# 4. LOAD PLANT DISEASE DETECTION MODEL
-# ============================================================
+                                                              
+                                           
+                                                              
 
-# This output-label order is inferred from the diagnostic CSV.
-# Verify it against the original training-time class mapping before
-# treating disease labels or treatment matches as fully reliable.
+                                                                     
+                                                                         
+                                                                                
 DISEASE_CLASS_NAMES = [
     "Apple___Apple_scab",
     "Apple___Black_rot",
@@ -149,43 +163,39 @@ DISEASE_CLASS_NAMES = [
     "Tomato___healthy",
 ]
 
-if not DISEASE_CONFIG_PATH.is_file():
+if not DISEASE_MODEL_PATH.is_file():
     raise FileNotFoundError(
-        f"Disease model configuration not found: {DISEASE_CONFIG_PATH}"
+        f"Old disease model not found: {DISEASE_MODEL_PATH}\\n"
+        "Place plant_disease_model.keras inside the models/ folder."
     )
 
-if not DISEASE_WEIGHTS_PATH.is_file():
-    raise FileNotFoundError(
-        f"Disease model weights not found: {DISEASE_WEIGHTS_PATH}"
-    )
-
-with open(DISEASE_CONFIG_PATH, "r", encoding="utf-8") as file:
-    disease_model_config = json.load(file)
-
-disease_model = tf.keras.models.model_from_json(
-    json.dumps(disease_model_config)
+                                                                     
+                                          
+disease_model = tf.keras.models.load_model(
+    str(DISEASE_MODEL_PATH),
+    compile=False,
 )
-disease_model.load_weights(str(DISEASE_WEIGHTS_PATH))
 
 if disease_model.output_shape[-1] != len(DISEASE_CLASS_NAMES):
     raise ValueError(
-        "Disease model output count does not match disease class labels."
+        f"Old disease model has {disease_model.output_shape[-1]} outputs, "
+        f"but {len(DISEASE_CLASS_NAMES)} class labels are configured."
     )
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_SIZE_BYTES
-app.logger.info("Plant disease model loaded with %d outputs.", len(DISEASE_CLASS_NAMES))
+app.logger.info(
+    "Old plant disease model loaded with %d outputs.",
+    len(DISEASE_CLASS_NAMES),
+)
 
+print("Plant disease model loaded:", DISEASE_MODEL_PATH)
 print("Disease model input shape:", disease_model.input_shape)
 print("Disease model output shape:", disease_model.output_shape)
 print("Number of class labels:", len(DISEASE_CLASS_NAMES))
 
-print("\n--- DISEASE MODEL LAYERS ---")
-for layer in disease_model.layers:
-    print(layer.name, layer.__class__.__name__, layer.get_config())
-
-# ============================================================
-# 5. GEMINI TREATMENT GUIDANCE HELPER
-# ============================================================
+                                                              
+                                     
+                                                              
 
 def generate_treatment_advice(crop, disease):
     """Generate cautious, general plant-disease guidance with Gemini."""
@@ -267,9 +277,9 @@ def readable_crop_and_disease(predicted_class):
     return crop, disease
 
 
-# ============================================================
-# 5. COMMON HELPER FUNCTIONS
-# ============================================================
+                                                              
+                            
+                                                              
 
 def clean_string(value):
     """Convert a value to a stripped string."""
@@ -366,7 +376,7 @@ def score_crops(input_row):
         columns=feature_columns,
     )
 
-    # Handle the saved preprocessing/classification pipeline.
+                                                             
     if hasattr(model, "named_steps") and "classifier" in model.named_steps:
         preprocessor = model.named_steps.get("preprocessor")
         classifier = model.named_steps["classifier"]
@@ -411,7 +421,7 @@ def score_crops(input_row):
                 estimator.decision_function(X_transformed)[0]
             )
 
-            # Numerically bounded logistic transformation.
+                                                          
             decision = max(min(decision, 50), -50)
             score = 1.0 / (1.0 + math.exp(-decision))
 
@@ -443,9 +453,9 @@ def score_crops(input_row):
         for crop, score in ranked
     ]
 
-# ============================================================
-# 6. API HEALTH CHECK
-# ============================================================
+                                                              
+                     
+                                                              
 
 @app.get("/api/health")
 def health():
@@ -461,9 +471,9 @@ def health():
     })
 
 
-# ============================================================
-# 7. GET AVAILABLE STATES AND DISTRICTS
-# ============================================================
+                                                              
+                                       
+                                                              
 
 @app.get("/api/locations")
 def locations():
@@ -498,9 +508,9 @@ def locations():
     })
 
 
-# ============================================================
-# 8. GET AVAILABLE SEASONS
-# ============================================================
+                                                              
+                          
+                                                              
 
 @app.get("/api/seasons")
 def seasons():
@@ -542,9 +552,9 @@ def seasons():
     })
 
 
-# ============================================================
-# 9. CROP RECOMMENDATION
-# ============================================================
+                                                              
+                        
+                                                              
 
 @app.post("/api/recommend")
 def recommend():
@@ -647,9 +657,9 @@ def recommend():
     })
 
 
-# ============================================================
-# 10. GEMINI TREATMENT RECOMMENDATION ENDPOINT
-# ============================================================
+                                                              
+                                              
+                                                              
 
 @app.get("/api/treatment")
 def get_treatment():
@@ -685,9 +695,9 @@ def get_treatment():
     })
 
 
-# ============================================================
-# 11. PLANT DISEASE DETECTION
-# ============================================================
+                                                              
+                             
+                                                              
 
 @app.post("/api/detect-disease")
 def detect_disease():
@@ -710,6 +720,7 @@ def detect_disease():
             "message": "No image file was selected.",
         }), 400
 
+    image_array = None
     try:
         uploaded_file.stream.seek(0, os.SEEK_END)
         file_size = uploaded_file.stream.tell()
@@ -723,7 +734,12 @@ def detect_disease():
 
         with Image.open(uploaded_file.stream) as source_image:
             image = source_image.convert("RGB")
-            image_array = np.asarray(image, dtype=np.float32)
+                                                                               
+                                                                              
+            image_array = np.asarray(image, dtype=np.float32).copy()
+
+        if image_array is None or image_array.size == 0:
+            raise ValueError("The uploaded image could not be converted to an array.")
 
     except (UnidentifiedImageError, OSError, ValueError) as error:
         return jsonify({
@@ -748,7 +764,7 @@ def detect_disease():
             for index in top_indices
         ]
 
-        # Do not request treatment guidance for healthy-class predictions.
+                                                                          
         is_healthy = predicted_class.endswith("___healthy")
         if is_healthy:
             treatment_result = {
@@ -777,18 +793,18 @@ def detect_disease():
             ),
         })
 
-    except Exception:
+    except Exception as error:
         app.logger.exception("Plant disease prediction failed")
         return jsonify({
             "status": "error",
-            "message": "Disease prediction failed. Check the server logs.",
+            "message": f"Disease prediction failed: {str(error)}",
         }), 500
 
 
 
-# ============================================================
-# 12. NASA POWER CLIMATE DATA ENDPOINTS
-# ============================================================
+                                                              
+                                       
+                                                              
 
 NASA_DAILY_PATH = BASE_DIR / "data" / "nasa_power_daily.csv"
 NASA_STATUS_PATH = BASE_DIR / "data" / "nasa_power_update_status.json"
@@ -994,9 +1010,9 @@ def update_nasa_climate():
         }), 502
 
 
-# ============================================================
-# 12. START FLASK SERVER
-# ============================================================
+                                                              
+                        
+                                                              
 
 if __name__ == "__main__":
     app.run(

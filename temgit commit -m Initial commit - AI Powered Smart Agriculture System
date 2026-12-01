@@ -1,0 +1,28 @@
+ .gitignore                                         |    11 [32m+[m
+ app.py                                             |  1007 [32m+[m
+ app_backup.py                                      |   795 [32m+[m
+ class_mapping_diagnostic.csv                       |   381 [32m+[m
+ data/nasa_power_daily.csv                          |   315 [32m+[m
+ data/nasa_power_update_status.json                 |     9 [32m+[m
+ district_climate_seasonal.csv                      | 61365 [32m+++++++++++++++++++[m
+ inspect_model.py                                   |    28 [32m+[m
+ models/plant_disease_model.keras/config.json       |     1 [32m+[m
+ models/plant_disease_model.keras/metadata.json     |     1 [32m+[m
+ models/plant_disease_model.keras/model.weights.h5  |   Bin [31m0[m -> [32m13981484[m bytes
+ nasa_power_test.py                                 |   128 [32m+[m
+ predict_disease.py                                 |   228 [32m+[m
+ requirements.txt                                   |     6 [32m+[m
+ test_disease_model.py                              |    27 [32m+[m
+ test_gemini.py                                     |    35 [32m+[m
+ test_model_load.py                                 |    38 [32m+[m
+ test_validation.py                                 |   201 [32m+[m
+ .../crop_disease_treatment_dataset_enhanced.json   |  2422 [32m+[m
+ treatment/disease_evidence_excerpts_cleaned.csv    |    64 [32m+[m
+ treatment/disease_management_source_extracts.csv   |   151 [32m+[m
+ treatment/disease_specific_evidence.csv            |     3 [32m+[m
+ .../disease_treatment_verification_tracker.csv     |    65 [32m+[m
+ treatment/nonchemical_management_review.csv        |     4 [32m+[m
+ treatment/requirements.txt                         |     2 [32m+[m
+ treatment/treatment_recommender.py                 |   116 [32m+[m
+ verify_class_mapping.py                            |   281 [32m+[m
+ 27 files changed, 67684 insertions(+)

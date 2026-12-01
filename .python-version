@@ -1,1 +1,25 @@
-3.12.10
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+venv312/
+.env
+
+# IDE
+.vscode/
+
+# Temporary files
+*.log
+*.tmp
+
+# Uploads and generated files
+uploads/
+temp/
+cache/
+
+# Large trained models
+models/*.joblib
+models/*.keras
+models/**/*.joblib
+models/**/*.keras
